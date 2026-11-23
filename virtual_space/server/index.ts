@@ -193,7 +193,12 @@ app.get("/api/materials/:id/file", async (req, res) => {
 // could put a document into the corpus and have the TA cite it as course
 // material — the TA treats every reading as authoritative, which is the whole
 // point of the corpus and exactly why writing to it is the instructor's alone.
-app.post("/api/materials", express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
+// 30 MB, not more: Cloud Run refuses any request body over 32 MiB before it
+// reaches this server, so a higher limit here would only move the failure
+// somewhere with a worse error. Raised from 20 MB on 2026-11-23, when the
+// Topic 7 decks (embedded figures, 21 to 26 MB) were refused. Keep in step
+// with the TA's MAX_UPLOAD_BYTES and the client's UPLOAD_LIMIT_BYTES.
+app.post("/api/materials", express.raw({ type: "*/*", limit: "30mb" }), async (req, res) => {
   let who;
   try {
     // ?as=… is the same local-testing override the websocket side honours,

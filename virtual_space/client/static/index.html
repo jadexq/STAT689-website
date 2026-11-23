@@ -177,6 +177,10 @@
   .radmin-row b { color: var(--ink); font-size: 13px; font-weight: 600; }
   .radmin-row span { flex: 1; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .radmin-row button { flex: 0 0 auto; font-size: 11.5px; padding: 2px 8px; }
+  #up-status { font-size: 12.5px; margin-top: 8px; min-height: 0; }
+  #up-status:empty { display: none; }
+  #up-status.ok { color: var(--ok); }
+  #up-status.err { color: #c02626; font-weight: 600; }
   #upload-box .row { margin-bottom: 8px; }
   #upload-box .row:last-child { margin-bottom: 0; }
   #upload-box input[type=file] { flex: 1; font-size: 12px; padding: 5px 7px; background: #ffffff; border-color: var(--tint-ok-line); }
@@ -281,6 +285,10 @@
           </label>
           <button id="up-send" class="primary">Upload</button>
         </div>
+        <!-- The panel's shared status line sits at the very bottom, below the
+             mic, out of sight on a laptop. An upload that failed there looked
+             like an upload that did nothing. -->
+        <div id="up-status"></div>
       </div>
       <hr class="sep">
       <!-- The Computer Lab's cards. Stored in DATA_DIR like the readings, so

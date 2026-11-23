@@ -522,7 +522,10 @@ export function passageBlock(passages: Passage[]): string {
 // This port binds to 127.0.0.1; the virtual space is the gatekeeper.
 
 const ALLOWED_EXT = new Set([".md", ".markdown", ".html", ".htm", ".txt", ".pdf"]);
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+// 30 MiB, the most that fits under Cloud Run's 32 MiB request cap with room
+// for headers. Was 20 MiB until the Topic 7 decks, whose embedded figures put
+// them at 21 to 26 MB. Kept in step with express.raw in both servers' index.ts.
+const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
 
 export interface UploadRequest {
   id: string;
@@ -547,7 +550,7 @@ export async function saveUpload(req: UploadRequest): Promise<{ ok: boolean; not
   }
   if (!req.bytes.length) return { ok: false, note: "That file is empty." };
   if (req.bytes.length > MAX_UPLOAD_BYTES) {
-    return { ok: false, note: `That file is ${Math.round(req.bytes.length / 1e6)} MB — the limit is 20 MB.` };
+    return { ok: false, note: `That file is ${(req.bytes.length / 1048576).toFixed(1)} MB. The limit is ${MAX_UPLOAD_BYTES / 1048576} MB.` };
   }
 
   await mkdir(UPLOAD_DIR, { recursive: true });

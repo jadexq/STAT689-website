@@ -86,7 +86,8 @@ app.get("/api/materials/:id/file", async (req, res) => {
 // raw file, so no multipart parser and no base64 round-trip. Authorisation is
 // the virtual space's job — this port binds to 127.0.0.1 and the space checks
 // that the uploader is the instructor before forwarding.
-app.post("/api/materials", express.raw({ type: "*/*", limit: "20mb" }), async (req, res) => {
+// Same 30 MB as the space in front of it. See MAX_UPLOAD_BYTES.
+app.post("/api/materials", express.raw({ type: "*/*", limit: "30mb" }), async (req, res) => {
   const q = req.query as Record<string, string | undefined>;
   const result = await saveUpload({
     id: String(q.id ?? ""),
