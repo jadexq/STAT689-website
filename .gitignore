@@ -16,3 +16,7 @@ test_material/
 # Class rosters exported from Howdy — real student names and addresses, which
 # are not ours to publish. Git history outlives a later deletion.
 students/
+
+# Deployment plans and open issues: kept local. They name accounts and cloud
+# settings that should not be public.
+plan/
