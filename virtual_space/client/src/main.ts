@@ -65,6 +65,9 @@ const DEV_AS = params.get("as") || "";
 // instructor's preview instead of that student's version. Empty behind IAP,
 // where identify() ignores it anyway.
 const AS_Q = DEV_AS ? `?as=${encodeURIComponent(DEV_AS)}` : "";
+// The reading-upload ceiling. Must match express.raw in both servers'
+// index.ts and MAX_UPLOAD_BYTES in virtual_ta/server/materials.ts.
+const UPLOAD_LIMIT_BYTES = 30 * 1024 * 1024;
 // What we actually ARE — filled in from init, so it cannot be faked here.
 let role: "student" | "admin" = "student";
 
@@ -989,10 +992,29 @@ function wirePanel() {
   // TA picks it up on the next question and the Library shelf on the next
   // visit. Sent as a raw body with the metadata in the query string — no
   // multipart parser, no base64 round-trip.
+  // Shown in the upload box itself as well as the shared status line, which
+  // sits below the mic and out of view: a refusal reported only there looked
+  // like a button that did nothing.
+  const upStatus = (note: string, ok: boolean) => {
+    const el = $<HTMLDivElement>("up-status");
+    el.textContent = note;
+    el.className = ok ? "ok" : "err";
+    setAdminStatus(note, ok);
+  };
+  const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+
   $<HTMLButtonElement>("up-send").onclick = async () => {
     const picker = $<HTMLInputElement>("up-file");
     const file = picker.files?.[0];
-    if (!file) return setAdminStatus("Pick a file first.", false);
+    if (!file) return upStatus("Pick a file first.", false);
+    // Checked here, before sending, so a file that cannot go through is
+    // refused in a second with its size, not after a 30 MB round trip.
+    if (file.size > UPLOAD_LIMIT_BYTES) {
+      return upStatus(
+        `${file.name} is ${mb(file.size)}. The limit is ${mb(UPLOAD_LIMIT_BYTES)}, so it was not sent.`,
+        false
+      );
+    }
     const titleBox = $<HTMLInputElement>("up-title");
     const base = file.name.replace(/\.[^.]+$/, "");
     const title = titleBox.value.trim() || base;
@@ -1002,22 +1024,33 @@ function wirePanel() {
     const agenda = $<HTMLInputElement>("up-agenda").checked;
     const qs = new URLSearchParams({ id, title, filename: file.name });
     if (agenda) qs.set("agenda", "1");
-    setAdminStatus(`Uploading ${file.name}…`, true);
+    const button = $<HTMLButtonElement>("up-send");
+    button.disabled = true;
+    upStatus(`Uploading ${file.name} (${mb(file.size)})…`, true);
     try {
       const res = await fetch(`/api/materials?${qs}`, {
         method: "POST",
         headers: { "content-type": "application/octet-stream" },
         body: file,
       });
-      const body = (await res.json()) as { ok: boolean; note: string };
-      setAdminStatus(body.note, body.ok);
+      // A refusal from the request parser or from Cloud Run arrives as an
+      // HTML error page, not JSON. Read the status first, so "too large" is
+      // reported as too large rather than as a parse failure.
+      if (res.status === 413) {
+        return upStatus(`${file.name} is too large for the server (${mb(file.size)}).`, false);
+      }
+      const body = (await res.json().catch(() => null)) as { ok: boolean; note: string } | null;
+      if (!body) return upStatus(`The server refused the upload (HTTP ${res.status}).`, false);
+      upStatus(body.note, body.ok);
       if (body.ok) {
         picker.value = "";
         titleBox.value = "";
         $<HTMLInputElement>("up-agenda").checked = false;
       }
     } catch {
-      setAdminStatus("The upload did not go through.", false);
+      upStatus("The upload did not go through. Check your connection and try again.", false);
+    } finally {
+      button.disabled = false;
     }
   };
 

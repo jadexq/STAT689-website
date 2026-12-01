@@ -41,9 +41,13 @@ interface RepoSource {
 // panel (virtual_space/server/repos.ts); this one is still code, so adding a
 // card no longer keeps the two in step by itself. If the Lab gains a
 // repository the TA should be able to quote, add it here too and redeploy.
-const SOURCES: RepoSource[] = [
-  { id: "project-readme", title: "Class project — README", owner: "jadexq", repo: "STAT689-project" },
-];
+// The Lab still lists STAT689-project; the TA no longer quotes its README.
+// Empty on purpose, 2026-10-09: the instructor took the project README out of
+// the Library. The machinery stays, so putting a repository back is one line:
+//   { id: "project-readme", title: "Class project — README", owner: "jadexq", repo: "STAT689-project" },
+// An empty list is enough to remove it from a running deployment: the next
+// sync rebuilds REPO_DIR's manifest from this list, so the stale entry goes.
+const SOURCES: RepoSource[] = [];
 
 const SYNC_EVERY_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15_000;
